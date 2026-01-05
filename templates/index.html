@@ -1,0 +1,193 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+    <meta charset="UTF-8">
+    <title>Price Prediction MVP</title>
+
+    <!-- Bootstrap 5 -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+
+    <style>
+         body {
+            background: url('https://vgorode.ua/img/article/5285/63_main-v1583944627.jpg') 
+                        no-repeat center center fixed;
+            background-size: cover;
+            padding: 40px;
+        }
+
+        .container-box {
+            max-width: 650px;
+            margin: auto;
+            padding: 30px;
+            border-radius: 16px;
+            background: rgba(255, 255, 255, 0.65);
+            backdrop-filter: blur(1px);
+            box-shadow: 0 4px 30px rgba(0,0,0,0.2);
+        }
+
+        .form-select,
+        input[type="date"],
+        input[type="number"] {
+            border-radius: 10px;
+            padding: 12px;
+            font-size: 16px;
+        }
+
+        .form-select:focus,
+        input[type="date"]:focus,
+        input[type="number"]:focus {
+            border-color: #0057b8;
+            box-shadow: 0 0 0 0.25rem rgba(0, 87, 184, 0.25);
+        }
+
+        /* Hide number spinners */
+        input[type=number]::-webkit-inner-spin-button,
+        input[type=number]::-webkit-outer-spin-button {
+            -webkit-appearance: none;
+            margin: 0;
+        }
+        input[type=number] {
+            -moz-appearance: textfield;
+        }
+
+        /* Range labels */
+        input[type="range"] {
+            width: 100%;
+        }
+
+        .btn-primary {
+            background: #0057b8;
+            border: none;
+            padding: 12px;
+            border-radius: 10px;
+            font-size: 18px;
+        }
+
+        .btn-primary:hover {
+            background: #004a9f;
+        }
+
+        /* ⭐ Красивий інфобокс результату */
+        .result-box {
+            max-width: 650px;
+            margin: 25px auto 0 auto;
+            padding: 20px;
+            border-radius: 14px;
+            background: rgba(255, 255, 255, 0.55);
+            backdrop-filter: blur(12px);
+            box-shadow: 0 4px 20px rgba(0,0,0,0.2);
+            text-align: center;
+            font-size: 22px;
+            font-weight: 600;
+            color: #1b5e20;
+            animation: fadeIn 0.4s ease-out;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+    </style>
+</head>
+
+<body>
+
+<div class="container-box">
+    <h2 class="mb-4 text-center">Передбачення ціни</h2>
+
+    <form method="POST" class="row g-3">
+
+        <!-- Місто -->
+        <div class="col-12">
+            <label class="form-label fw-bold">Місто</label>
+            <select class="form-select" name="city">
+                {% for city in cities %}
+                    <option value="{{ city }}">{{ city.capitalize() }}</option>
+                {% endfor %}
+            </select>
+        </div>
+
+        <!-- Тип кімнати -->
+        <div class="col-12">
+            <label class="form-label fw-bold">Тип кімнати</label>
+            <select class="form-select" name="room_type">
+                {% for rt in room_types %}
+                    <option value="{{ rt }}">{{ rt }}</option>
+                {% endfor %}
+            </select>
+        </div>
+
+        <!-- rest_index -->
+        <div class="col-12">
+            <label class="form-label fw-bold">rest_index:
+                <span id="rest_value" class="fw-bold text-primary">50</span>
+            </label>
+            <input type="range" min="0" max="100" value="50"
+                   id="rest_index" name="rest_index"
+                   oninput="document.getElementById('rest_value').innerText = this.value;">
+        </div>
+
+        <!-- attr_index -->
+        <div class="col-12">
+            <label class="form-label fw-bold">attr_index:
+                <span id="attr_value" class="fw-bold text-primary">50</span>
+            </label>
+            <input type="range" min="0" max="100" value="50"
+                   id="attr_index" name="attr_index"
+                   oninput="document.getElementById('attr_value').innerText = this.value;">
+        </div>
+
+        <!-- person_capacity -->
+        <div class="col-md-6">
+            <label class="form-label fw-bold">Вмістимість (person_capacity)</label>
+            <input type="number" class="form-control" name="person_capacity" required>
+        </div>
+
+        <!-- bedrooms -->
+        <div class="col-md-6">
+            <label class="form-label fw-bold">Спальні (bedrooms)</label>
+            <input type="number" class="form-control" name="bedrooms" required>
+        </div>
+
+        <!-- dist -->
+        <div class="col-md-6">
+            <label class="form-label fw-bold">Відстань до центру (dist)</label>
+            <input type="number" step="0.01" class="form-control" name="dist" required>
+        </div>
+
+        <!-- metro_dist -->
+        <div class="col-md-6">
+            <label class="form-label fw-bold">Відстань до метро (metro_dist)</label>
+            <input type="number" step="0.01" class="form-control" name="metro_dist" required>
+        </div>
+
+        <!-- Date range -->
+        <div class="col-md-6">
+            <label class="form-label fw-bold">З якого</label>
+            <input type="date" class="form-control" name="start_date" required>
+        </div>
+
+        <div class="col-md-6">
+            <label class="form-label fw-bold">По яке</label>
+            <input type="date" class="form-control" name="end_date" required>
+        </div>
+
+        <!-- Submit button -->
+        <div class="col-12">
+            <button class="btn btn-primary w-100" type="submit">Передбачити</button>
+        </div>
+
+    </form>
+</div>
+
+<!-- ⭐ Інфобокс результату -->
+{% if prediction %}
+<div class="result-box">
+    Передбачена вартість проживання: {{ prediction | round(2) }} €
+</div>
+{% endif %}
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+
+</body>
+</html>
