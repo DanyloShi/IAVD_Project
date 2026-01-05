@@ -19,6 +19,19 @@ MODELS = {
     "vienna": "models/xgb_vienna.json"
 }
 
+DATASETS = {
+    "amsterdam": "data/df_amsterdam.csv",
+    "athens": "data/df_athens.csv",
+    "barcelona": "data/df_barcelona.csv",
+    "berlin": "data/df_berlin.csv",
+    "budapest": "data/df_budapest.csv",
+    "lisbon": "data/df_lisbon.csv",
+    "london": "data/df_london.csv",
+    "paris": "data/df_paris.csv",
+    "rome": "data/df_rome.csv",
+    "vienna": "data/df_vienna.csv"
+}
+
 ROOM_TYPES = ["Entire home", "Private room", "Shared room"]
 
 def encode_room_type(room_type):
@@ -43,6 +56,19 @@ def generate_nights(start_date, end_date):
         days.append(cur)
         cur += timedelta(days=1)
     return days
+
+def find_closest_listings(city, predicted_price, k=3):
+    path = DATASETS.get(city)
+    if not path or not os.path.exists(path):
+        return []
+
+    df = pd.read_csv(path)
+
+    df["price_diff"] = abs(df["realSum"] - predicted_price)
+
+    closest = df.sort_values("price_diff").head(k)
+
+    return closest[["realSum", "room_type", "person_capacity"]].to_dict(orient="records")
 
 @app.route("/", methods=["GET", "POST"])
 def index():
@@ -96,10 +122,13 @@ def index():
         total_price = sum(nightly_prices)
         prediction = total_price
 
+    closest_listings = find_closest_listings(city, total_price, k=3)
+
     return render_template("index.html",
                            prediction=prediction,
                            cities=MODELS.keys(),
-                           room_types=ROOM_TYPES)
+                           room_types=ROOM_TYPES,
+                           similar_listings=closest_listings)
 
 
 if __name__ == "__main__":
